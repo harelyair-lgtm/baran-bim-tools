@@ -302,9 +302,13 @@ async function loadProjects() {
   try {
     // Hubs
     const hubs = (await apiFetch('https://developer.api.autodesk.com/project/v1/hubs')).data || [];
-    log('Hubs: ' + hubs.map(h=>h.attributes.name).join(', '), 'i');
-    const hub = hubs.find(h => h.id.startsWith('b.'));
-    if (!hub) throw new Error('לא נמצא BIM360 hub');
+    log('Hubs (' + hubs.length + '): ' + hubs.map(h => h.id + ' = ' + h.attributes.name).join(' | '), 'i');
+    // Try BIM360/ACC hub: b. prefix, or type-based fallback
+    const hub = hubs.find(h => h.id.startsWith('b.'))
+             || hubs.find(h => (h.attributes?.extension?.type || '').toLowerCase().includes('bim360'))
+             || hubs.find(h => (h.attributes?.extension?.type || '').toLowerCase().includes('acc'))
+             || hubs.find(h => !h.id.startsWith('a.')); // last resort: skip personal hubs
+    if (!hub) throw new Error('לא נמצא BIM360 hub. נמצאו: ' + hubs.map(h=>h.id+'='+h.attributes.name).join(', '));
     log('Hub: ' + hub.attributes.name, 's');
 
     // Projects (paginated)
