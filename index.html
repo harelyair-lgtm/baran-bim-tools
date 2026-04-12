@@ -214,7 +214,8 @@ const FILTER  = 'BIALGS';
 const SCOPES  = 'data:read data:write account:read account:write';
 const REDIRECT_URI = window.location.origin + window.location.pathname.replace(/\/$/, '') + '/';
 
-function getClientId() { return localStorage.getItem('aps_client_id') || ''; }
+const DEFAULT_CLIENT_ID = 'T42rMsy8zsBD53G8PYGgGmY7FILpXdBWLEcBOzT8P5YEbeNW';
+function getClientId() { return localStorage.getItem('aps_client_id') || DEFAULT_CLIENT_ID; }
 
 // ── State ───────────────────────────────────────────────────
 let accessToken = '';
