@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ניהול עומסי מטריצה — BARAN BIM Tools</title>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Heebo', sans-serif; box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f0f4ff; color: #1e293b; min-height: 100vh; }
+
+    /* ── Layout ── */
+    .slide { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 4rem 2rem; position: relative; }
+    .slide-inner { max-width: 900px; margin: 0 auto; width: 100%; }
+
+    /* ── Colors ── */
+    .slide-hero   { background: linear-gradient(135deg, #0f2460 0%, #1a3d9e 60%, #2563eb 100%); color: white; }
+    .slide-light  { background: #ffffff; }
+    .slide-gray   { background: #f8fafc; }
+    .slide-dark   { background: #0f172a; color: white; }
+
+    /* ── Typography ── */
+    .label       { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; margin-bottom: 0.75rem; }
+    .title-xl    { font-size: clamp(2.2rem, 5vw, 3.5rem); font-weight: 900; line-height: 1.1; }
+    .title-lg    { font-size: clamp(1.6rem, 3.5vw, 2.4rem); font-weight: 800; line-height: 1.2; }
+    .title-md    { font-size: clamp(1.2rem, 2.5vw, 1.6rem); font-weight: 700; }
+    .body-text   { font-size: 1rem; line-height: 1.75; opacity: 0.75; }
+    .accent      { color: #60a5fa; }
+    .accent-dark { color: #2563eb; }
+
+    /* ── Cards ── */
+    .card { background: white; border-radius: 1rem; padding: 1.5rem; box-shadow: 0 2px 12px rgba(0,0,0,0.06); border: 1px solid #e8ecf4; }
+    .card-blue { background: #eff6ff; border-color: #bfdbfe; }
+    .card-red  { background: #fff1f2; border-color: #fecdd3; }
+    .card-green{ background: #f0fdf4; border-color: #bbf7d0; }
+
+    /* ── Grid ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.25rem; }
+    @media(max-width:640px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    /* ── Matrix demo table ── */
+    .matrix-table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    .matrix-table th { background: #f1f5f9; padding: 0.6rem 0.75rem; text-align: center; font-weight: 700; color: #475569; border: 1px solid #e2e8f0; font-size: 0.78rem; }
+    .matrix-table th.name-col { text-align: right; }
+    .matrix-table td { padding: 0.55rem 0.75rem; border: 1px solid #e2e8f0; text-align: center; }
+    .matrix-table td.name-col { text-align: right; background: #f8fafc; }
+    .matrix-table tr:hover td { background: #f0f9ff; }
+    .matrix-table tr:hover td.name-col { background: #e0f2fe; }
+
+    .pct-cell { display: inline-block; width: 52px; background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 6px; padding: 0.25rem 0.4rem; font-weight: 700; color: #1d4ed8; font-size: 0.85rem; }
+    .pct-empty { color: #cbd5e1; }
+
+    .badge-total { display: inline-block; border-radius: 999px; padding: 0.2rem 0.75rem; font-size: 0.78rem; font-weight: 800; }
+    .badge-ok   { background: #dcfce7; color: #15803d; }
+    .badge-warn { background: #fef3c7; color: #b45309; }
+    .badge-over { background: #fee2e2; color: #dc2626; }
+
+    /* ── Problem pills ── */
+    .problem-pill { display: flex; align-items: flex-start; gap: 1rem; background: white; border-radius: 0.75rem; padding: 1.1rem 1.25rem; border: 1px solid #e2e8f0; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+    .problem-icon { font-size: 1.5rem; flex-shrink: 0; line-height: 1; margin-top: 0.1rem; }
+    .problem-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.2rem; }
+    .problem-desc { font-size: 0.85rem; color: #64748b; line-height: 1.5; }
+
+    /* ── Feature row ── */
+    .feature-row { display: flex; align-items: center; gap: 1rem; padding: 0.9rem 0; border-bottom: 1px solid #f1f5f9; }
+    .feature-row:last-child { border-bottom: none; }
+    .feature-icon { width: 2.5rem; height: 2.5rem; border-radius: 0.5rem; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+    .fi-blue   { background: #eff6ff; }
+    .fi-green  { background: #f0fdf4; }
+    .fi-amber  { background: #fffbeb; }
+    .fi-purple { background: #faf5ff; }
+    .feature-title { font-weight: 700; font-size: 0.95rem; margin-bottom: 0.15rem; }
+    .feature-desc  { font-size: 0.83rem; color: #64748b; }
+
+    /* ── Flow step ── */
+    .flow-step { text-align: center; }
+    .flow-num  { width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #2563eb; color: white; font-weight: 800; font-size: 1.1rem; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem; }
+    .flow-arrow { font-size: 1.5rem; color: #cbd5e1; align-self: center; margin-top: -1rem; }
+
+    /* ── Divider ── */
+    .divider { height: 1px; background: #e2e8f0; margin: 2rem 0; }
+
+    /* ── Page number ── */
+    .page-num { position: absolute; bottom: 1.5rem; left: 2rem; font-size: 0.72rem; opacity: 0.35; font-weight: 600; }
+
+    /* ── Highlight box ── */
+    .highlight-box { border-radius: 1rem; padding: 1.25rem 1.5rem; }
+    .hb-blue { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); }
+
+    /* ── Tag ── */
+    .tag { display: inline-block; background: rgba(96,165,250,0.2); color: #93c5fd; border-radius: 999px; padding: 0.2rem 0.75rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 1rem; }
+
+    /* ── Print ── */
+    @media print {
+      .slide { page-break-after: always; min-height: auto; padding: 2.5rem 2rem; }
+      body { background: white; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 1 — HERO
+══════════════════════════════════════════════ -->
+<div class="slide slide-hero">
+  <div class="slide-inner">
+    <div class="tag">BARAN BIM Tools · 2025</div>
+    <div class="title-xl" style="margin-bottom:1rem;">
+      ניהול עומסי עבודה<br>
+      <span class="accent">במבנה מטריצה</span>
+    </div>
+    <div class="body-text" style="max-width:520px; opacity:0.8; font-size:1.1rem; margin-bottom:2.5rem;">
+      כלי דיגיטלי לניהול חלוקת כוח אדם בין פרויקטים מרובים —
+      נראות מלאה, זיהוי עומס יתר, ותכנון קיבולת עתידית.
+    </div>
+    <div class="highlight-box hb-blue" style="display:inline-block;">
+      <div style="font-size:0.85rem; opacity:0.7; margin-bottom:0.3rem;">מבוסס על</div>
+      <div style="font-weight:700; font-size:1rem;">Autodesk ACC · מחובר אוטומטית לנתוני הפרויקטים</div>
+    </div>
+  </div>
+  <div class="page-num" style="color:white;">1</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 2 — PROBLEM
+══════════════════════════════════════════════ -->
+<div class="slide slide-light">
+  <div class="slide-inner">
+    <div class="label">הבעיה</div>
+    <div class="title-lg" style="margin-bottom:0.5rem;">מי עובד על מה?<br><span class="accent-dark">אין לנו תשובה טובה</span></div>
+    <div class="body-text" style="margin-bottom:2rem;">בארגון מטריצה, עובד יכול להיות חבר ב-5 פרויקטים במקביל. המנהל לא יודע מה העומס האמיתי.</div>
+
+    <div style="display:flex; flex-direction:column; gap:0.85rem;">
+      <div class="problem-pill">
+        <div class="problem-icon">🫥</div>
+        <div>
+          <div class="problem-title">אין נראות</div>
+          <div class="problem-desc">מנהל פרויקט לא יודע מה אחוז הזמן שהעובד מוקצה אליו לעומת פרויקטים אחרים.</div>
+        </div>
+      </div>
+      <div class="problem-pill">
+        <div class="problem-icon">🔥</div>
+        <div>
+          <div class="problem-title">עומס נסתר</div>
+          <div class="problem-desc">עובד מקבל התחייבויות ממספר מנהלים. כל אחד חושב שהעובד פנוי — אבל הוא על 150%.</div>
+        </div>
+      </div>
+      <div class="problem-pill">
+        <div class="problem-icon">🤷</div>
+        <div>
+          <div class="problem-title">תכנון קיבולת בחושך</div>
+          <div class="problem-desc">כשמגיע פרויקט חדש — לא ברור מי פנוי ובאיזה אחוז, ומה ההשפעה על הפרויקטים הקיימים.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-num">2</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 3 — THE MATRIX (DEMO)
+══════════════════════════════════════════════ -->
+<div class="slide slide-gray">
+  <div class="slide-inner">
+    <div class="label">הפתרון</div>
+    <div class="title-lg" style="margin-bottom:0.4rem;">מטריצת עומסי עבודה</div>
+    <div class="body-text" style="margin-bottom:1.75rem;">טבלה חיה: עובד × פרויקט × אחוז משרה. הסכום מתעדכן אוטומטית ומוצבע לפי מצב.</div>
+
+    <div class="card" style="padding:0; overflow:hidden; margin-bottom:1rem;">
+      <table class="matrix-table">
+        <thead>
+          <tr>
+            <th class="name-col" style="width:200px;">עובד</th>
+            <th>BIALGS-MEP</th>
+            <th>BIALGS-ARCH</th>
+            <th>BIALGS-STRUCT</th>
+            <th>BIALGS-CV</th>
+            <th style="background:#f8fafc;">סה"כ</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="name-col"><strong>ישראל ישראלי</strong><br><span style="font-size:0.72rem;color:#94a3b8;">Project Engineer</span></td>
+            <td><span class="pct-cell">50%</span></td>
+            <td><span class="pct-cell">30%</span></td>
+            <td><span class="pct-empty">—</span></td>
+            <td><span class="pct-empty">—</span></td>
+            <td><span class="badge-total badge-ok">✓ 80%</span></td>
+          </tr>
+          <tr>
+            <td class="name-col"><strong>שרה כהן</strong><br><span style="font-size:0.72rem;color:#94a3b8;">BIM Coordinator</span></td>
+            <td><span class="pct-cell">60%</span></td>
+            <td><span class="pct-cell">70%</span></td>
+            <td><span class="pct-empty">—</span></td>
+            <td><span class="pct-empty">—</span></td>
+            <td><span class="badge-total badge-over">⚠ 130%</span></td>
+          </tr>
+          <tr>
+            <td class="name-col"><strong>דוד לוי</strong><br><span style="font-size:0.72rem;color:#94a3b8;">Structural Engineer</span></td>
+            <td><span class="pct-empty">—</span></td>
+            <td><span class="pct-cell">40%</span></td>
+            <td><span class="pct-cell">40%</span></td>
+            <td><span class="pct-empty">—</span></td>
+            <td><span class="badge-total badge-warn">80%</span></td>
+          </tr>
+          <tr>
+            <td class="name-col"><strong>מיכל אברהם</strong><br><span style="font-size:0.72rem;color:#94a3b8;">MEP Engineer</span></td>
+            <td><span class="pct-cell">30%</span></td>
+            <td><span class="pct-empty">—</span></td>
+            <td><span class="pct-empty">—</span></td>
+            <td><span class="pct-cell">20%</span></td>
+            <td><span class="badge-total badge-ok">✓ 50%</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="grid-3" style="font-size:0.82rem; text-align:center; gap:0.75rem;">
+      <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:0.6rem; padding:0.6rem;">
+        <span style="font-weight:700; color:#15803d;">🟢 פחות מ-80%</span><br>
+        <span style="color:#64748b;">פנוי לפרויקטים נוספים</span>
+      </div>
+      <div style="background:#fffbeb; border:1px solid #fde68a; border-radius:0.6rem; padding:0.6rem;">
+        <span style="font-weight:700; color:#b45309;">🟡 80–100%</span><br>
+        <span style="color:#64748b;">תפוס, לא ניתן להוסיף</span>
+      </div>
+      <div style="background:#fff1f2; border:1px solid #fecdd3; border-radius:0.6rem; padding:0.6rem;">
+        <span style="font-weight:700; color:#dc2626;">🔴 מעל 100%</span><br>
+        <span style="color:#64748b;">עומס יתר — דורש טיפול</span>
+      </div>
+    </div>
+  </div>
+  <div class="page-num">3</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 4 — HOW IT WORKS (FLOW)
+══════════════════════════════════════════════ -->
+<div class="slide slide-light">
+  <div class="slide-inner">
+    <div class="label">איך זה עובד</div>
+    <div class="title-lg" style="margin-bottom:2rem;">ארבעה צעדים פשוטים</div>
+
+    <div style="display:grid; grid-template-columns:1fr auto 1fr auto 1fr auto 1fr; gap:0.5rem; align-items:start; margin-bottom:2.5rem;">
+      <div class="flow-step">
+        <div class="flow-num">1</div>
+        <div style="font-weight:700; margin-bottom:0.4rem; font-size:0.95rem;">התחברות</div>
+        <div style="font-size:0.8rem; color:#64748b; line-height:1.5;">כניסה עם חשבון Autodesk קיים — ללא סיסמאות נוספות</div>
+      </div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-step">
+        <div class="flow-num">2</div>
+        <div style="font-weight:700; margin-bottom:0.4rem; font-size:0.95rem;">טעינה</div>
+        <div style="font-size:0.8rem; color:#64748b; line-height:1.5;">הכלי שולף אוטומטית פרויקטים ועובדים מ-ACC</div>
+      </div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-step">
+        <div class="flow-num">3</div>
+        <div style="font-weight:700; margin-bottom:0.4rem; font-size:0.95rem;">עדכון</div>
+        <div style="font-size:0.8rem; color:#64748b; line-height:1.5;">המנהל ממלא אחוז לכל עובד ופרויקט — נשמר אוטומטית</div>
+      </div>
+      <div class="flow-arrow">←</div>
+      <div class="flow-step">
+        <div class="flow-num">4</div>
+        <div style="font-weight:700; margin-bottom:0.4rem; font-size:0.95rem;">החלטה</div>
+        <div style="font-size:0.8rem; color:#64748b; line-height:1.5;">רואים מי פנוי, מי עמוס, ומייצאים לאקסל לדיון</div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="display:flex; gap:1.5rem; flex-wrap:wrap;">
+      <div class="feature-row" style="flex:1; min-width:280px; border:none; padding:0;">
+        <div class="feature-icon fi-blue">📊</div>
+        <div>
+          <div class="feature-title">מחובר ל-Autodesk ACC</div>
+          <div class="feature-desc">הנתונים מגיעים ישירות מהמערכת — אין הזנה ידנית של פרויקטים ועובדים</div>
+        </div>
+      </div>
+      <div class="feature-row" style="flex:1; min-width:280px; border:none; padding:0;">
+        <div class="feature-icon fi-green">💾</div>
+        <div>
+          <div class="feature-title">שמירה אוטומטית</div>
+          <div class="feature-desc">כל שינוי נשמר מיידית. הנתונים נשארים גם לאחר סגירת הדפדפן</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-num">4</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 5 — CAPACITY PLANNING
+══════════════════════════════════════════════ -->
+<div class="slide slide-gray">
+  <div class="slide-inner">
+    <div class="label">תכנון קיבולת</div>
+    <div class="title-lg" style="margin-bottom:0.5rem;">מי פנוי לפרויקט הבא?</div>
+    <div class="body-text" style="margin-bottom:1.75rem;">מתחת לטבלה — פאנל סיכום אוטומטי שמחשב קיבולת פנויה ועומסי יתר.</div>
+
+    <div class="grid-2" style="margin-bottom:1.5rem;">
+      <div class="card card-green">
+        <div style="font-weight:800; color:#15803d; margin-bottom:1rem; font-size:1rem;">✓ עובדים פנויים (2)</div>
+        <div style="display:flex; flex-direction:column; gap:0.6rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0; border-bottom:1px solid #dcfce7;">
+            <div>
+              <div style="font-weight:600; font-size:0.9rem;">ישראל ישראלי</div>
+              <div style="font-size:0.75rem; color:#64748b;">Project Engineer</div>
+            </div>
+            <span class="badge-total badge-ok" style="font-size:0.75rem;">20% פנוי</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0;">
+            <div>
+              <div style="font-weight:600; font-size:0.9rem;">מיכל אברהם</div>
+              <div style="font-size:0.75rem; color:#64748b;">MEP Engineer</div>
+            </div>
+            <span class="badge-total badge-ok" style="font-size:0.75rem;">50% פנוי</span>
+          </div>
+        </div>
+      </div>
+      <div class="card card-red">
+        <div style="font-weight:800; color:#dc2626; margin-bottom:1rem; font-size:1rem;">⚠ עומס יתר (1)</div>
+        <div style="display:flex; flex-direction:column; gap:0.6rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:0.5rem 0;">
+            <div>
+              <div style="font-weight:600; font-size:0.9rem;">שרה כהן</div>
+              <div style="font-size:0.75rem; color:#64748b;">BIM Coordinator</div>
+            </div>
+            <span class="badge-total badge-over" style="font-size:0.75rem;">130% — 30% יתר</span>
+          </div>
+        </div>
+        <div style="margin-top:1rem; padding:0.6rem 0.75rem; background:#fff1f2; border-radius:0.5rem; font-size:0.78rem; color:#be123c;">
+          יש לסגור פגישה עם שרה ומנהלי הפרויקטים לאיזון עומס
+        </div>
+      </div>
+    </div>
+
+    <div class="card card-blue">
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <div style="font-size:1.5rem;">📥</div>
+        <div>
+          <div style="font-weight:700; font-size:0.95rem; margin-bottom:0.2rem;">ייצוא לאקסל — לדיוני הנהלה</div>
+          <div style="font-size:0.82rem; color:#1e40af;">לחיצה אחת מורידה CSV מוכן עם כל הנתונים — עמודות לפי פרויקט, שורות לפי עובד, עם סיכום אחוזים.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="page-num">5</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     SLIDE 6 — TECH / CLOSING
+══════════════════════════════════════════════ -->
+<div class="slide slide-dark">
+  <div class="slide-inner">
+    <div class="label" style="color:#60a5fa;">פרטי יישום</div>
+    <div class="title-lg" style="margin-bottom:2rem; color:white;">פשוט, מהיר, ללא עלות נוספת</div>
+
+    <div class="grid-2" style="margin-bottom:2rem; gap:1rem;">
+      <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:1rem; padding:1.25rem;">
+        <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; color:#60a5fa; margin-bottom:1rem;">מה נדרש</div>
+        <div style="display:flex; flex-direction:column; gap:0.6rem;">
+          <div style="display:flex; align-items:center; gap:0.6rem; font-size:0.875rem; color:#cbd5e1;"><span style="color:#4ade80;">✓</span> חשבון Autodesk ACC קיים</div>
+          <div style="display:flex; align-items:center; gap:0.6rem; font-size:0.875rem; color:#cbd5e1;"><span style="color:#4ade80;">✓</span> הרשאות Project Admin</div>
+          <div style="display:flex; align-items:center; gap:0.6rem; font-size:0.875rem; color:#cbd5e1;"><span style="color:#4ade80;">✓</span> דפדפן בלבד — ללא התקנה</div>
+          <div style="display:flex; align-items:center; gap:0.6rem; font-size:0.875rem; color:#cbd5e1;"><span style="color:#f87171;">✗</span> שרת / מסד נתונים — לא נדרש</div>
+        </div>
+      </div>
+      <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.1); border-radius:1rem; padding:1.25rem;">
+        <div style="font-size:0.75rem; font-weight:700; letter-spacing:0.1em; color:#60a5fa; margin-bottom:1rem;">לוח זמנים</div>
+        <div style="display:flex; flex-direction:column; gap:0.7rem;">
+          <div style="display:flex; justify-content:space-between; font-size:0.875rem; padding-bottom:0.6rem; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <span style="color:#94a3b8;">פיתוח ובדיקות</span>
+            <span style="color:white; font-weight:700;">יום אחד</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.875rem; padding-bottom:0.6rem; border-bottom:1px solid rgba(255,255,255,0.08);">
+            <span style="color:#94a3b8;">עלות תשתית</span>
+            <span style="color:#4ade80; font-weight:700;">אפס</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:0.875rem;">
+            <span style="color:#94a3b8;">הדרכה למשתמשים</span>
+            <span style="color:white; font-weight:700;">שעה אחת</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="background:linear-gradient(135deg,rgba(37,99,235,0.4),rgba(124,58,237,0.3)); border:1px solid rgba(255,255,255,0.15); border-radius:1rem; padding:1.5rem; text-align:center;">
+      <div style="font-size:1.4rem; font-weight:900; color:white; margin-bottom:0.4rem;">
+        BARAN BIM Tools — מטריצת עומסים
+      </div>
+      <div style="color:#93c5fd; font-size:0.95rem;">
+        מחובר ל-Autodesk ACC · עובד בדפדפן · ללא עלות נוספת
+      </div>
+    </div>
+  </div>
+  <div class="page-num" style="color:white;">6</div>
+</div>
+
+</body>
+</html>
